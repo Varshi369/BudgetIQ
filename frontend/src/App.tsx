@@ -46,7 +46,7 @@ export default function App() {
     <ClerkAuthProvider>
       <Routes>
         <Route
-          path="/sign-in"
+          path="/sign-in/*"
           element={
             <AuthGate>
               <SignInPage />
@@ -54,7 +54,7 @@ export default function App() {
           }
         />
         <Route
-          path="/sign-up"
+          path="/sign-up/*"
           element={
             <AuthGate>
               <SignUpPage />
