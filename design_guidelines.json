@@ -1,0 +1,242 @@
+{
+  "project_name": "BudgetIQ",
+  "archetype": "THE_PERFORMANCE_PRO_FINTECH",
+  "app_type": "dashboard",
+  "summary": "BudgetIQ is an enterprise-grade SaaS financial analytics and predictive intelligence platform for software engineering and IT project budget optimization. Powered by Earned Value Management (EVM metrics: EV, CPI, SPI, EAC, VAC), predictive forecasting models, risk classification engines, real-time what-if scenario simulators, granular expense tracking, and export-ready reporting in INR currency format.",
+  "colors": {
+    "surfaces": [
+      {
+        "name": "page",
+        "kind": "solid",
+        "bg": "#F5F7FB",
+        "on_bg": "#111827",
+        "on_bg_muted": "#4B5563",
+        "roles": {
+          "border": "#E2E8F0",
+          "link": "#2563EB",
+          "error": "#DC2626",
+          "success": "#059669",
+          "warning": "#D97706"
+        }
+      },
+      {
+        "name": "card",
+        "kind": "solid",
+        "bg": "#FFFFFF",
+        "on_bg": "#0F172A",
+        "on_bg_muted": "#64748B",
+        "roles": {
+          "border": "#E2E8F0",
+          "border_hover": "#CBD5E1",
+          "accent_highlight": "#2563EB",
+          "success_text": "#047857",
+          "warning_text": "#B45309",
+          "danger_text": "#B91C1C",
+          "info_text": "#1D4ED8"
+        }
+      },
+      {
+        "name": "sidebar",
+        "kind": "solid",
+        "bg": "#111827",
+        "on_bg": "#F9FAFB",
+        "on_bg_muted": "#9CA3AF",
+        "roles": {
+          "nav_active_bg": "#1F2937",
+          "nav_active_text": "#60A5FA",
+          "nav_hover_bg": "#1E293B",
+          "nav_hover_text": "#F3F4F6",
+          "border": "#1F2937",
+          "badge_bg": "#2563EB",
+          "badge_text": "#FFFFFF"
+        }
+      },
+      {
+        "name": "topbar",
+        "kind": "solid",
+        "bg": "#FFFFFF",
+        "on_bg": "#0F172A",
+        "on_bg_muted": "#64748B",
+        "roles": {
+          "border": "#E2E8F0",
+          "search_bg": "#F8FAFC",
+          "search_border": "#CBD5E1",
+          "icon_btn_hover": "#F1F5F9"
+        }
+      },
+      {
+        "name": "table_header",
+        "kind": "solid",
+        "bg": "#F8FAFC",
+        "on_bg": "#334155",
+        "on_bg_muted": "#64748B",
+        "roles": {
+          "border": "#E2E8F0"
+        }
+      },
+      {
+        "name": "risk_within_budget",
+        "kind": "solid",
+        "bg": "#ECFDF5",
+        "on_bg": "#065F46",
+        "on_bg_muted": "#047857",
+        "roles": {
+          "border": "#A7F3D0"
+        }
+      },
+      {
+        "name": "risk_low",
+        "kind": "solid",
+        "bg": "#EFF6FF",
+        "on_bg": "#1E40AF",
+        "on_bg_muted": "#1D4ED8",
+        "roles": {
+          "border": "#BFDBFE"
+        }
+      },
+      {
+        "name": "risk_moderate",
+        "kind": "solid",
+        "bg": "#FFFBEB",
+        "on_bg": "#92400E",
+        "on_bg_muted": "#B45309",
+        "roles": {
+          "border": "#FDE68A"
+        }
+      },
+      {
+        "name": "risk_high",
+        "kind": "solid",
+        "bg": "#FFF7ED",
+        "on_bg": "#9A3412",
+        "on_bg_muted": "#C2410C",
+        "roles": {
+          "border": "#FED7AA"
+        }
+      },
+      {
+        "name": "risk_critical",
+        "kind": "solid",
+        "bg": "#FEF2F2",
+        "on_bg": "#991B1B",
+        "on_bg_muted": "#B91C1C",
+        "roles": {
+          "border": "#FECACA"
+        }
+      },
+      {
+        "name": "auth_panel_dark",
+        "kind": "solid",
+        "bg": "#0F172A",
+        "on_bg": "#F8FAFC",
+        "on_bg_muted": "#94A3B8",
+        "roles": {
+          "accent_text": "#60A5FA",
+          "pill_bg": "#1E293B",
+          "pill_text": "#E2E8F0"
+        }
+      }
+    ],
+    "accent": "#2563EB",
+    "on_accent": "#FFFFFF",
+    "charts": {
+      "allocated": "#2563EB",
+      "actual": "#F59E0B",
+      "predicted": "#10B981",
+      "variance_negative": "#EF4444",
+      "variance_positive": "#10B981",
+      "categories": [
+        "#2563EB",
+        "#3B82F6",
+        "#0D9488",
+        "#10B981",
+        "#8B5CF6",
+        "#F59E0B",
+        "#EC4899",
+        "#6366F1",
+        "#64748B"
+      ]
+    }
+  },
+  "typography": {
+    "font_family_heading": "'Manrope Variable', -apple-system, BlinkMacSystemFont, sans-serif",
+    "font_family_body": "'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+    "font_family_mono": "'JetBrains Mono Variable', monospace",
+    "scale_px": {
+      "display": 48,
+      "h1": 36,
+      "h2": 28,
+      "h3": 20,
+      "h4": 16,
+      "body": 15,
+      "caption": 13
+    },
+    "rules": {
+      "headings": "Use Manrope Variable with tracking-tight and font-semibold / font-bold. Never use Inter for headings.",
+      "numbers_and_currency": "Use JetBrains Mono or tabular-nums on font-mono for financial figures and INR currency strings (e.g., ₹12,50,000) to ensure strict vertical alignment in tables and cards.",
+      "body_text": "Use IBM Plex Sans with leading-relaxed and max tracking-normal (0.02em) for high readability across dense analytical tables.",
+      "overline_labels": "text-xs font-semibold uppercase tracking-wider text-slate-500"
+    }
+  },
+  "entry_surfaces": {
+    "/": "Sidebar + topbar dashboard shell with 6 KPI metric cards, comparative financial charts, project risk matrix, recent transactions table, and urgent anomaly alerts",
+    "/login": "Branded split login — dark enterprise positioning & predictive intelligence stats panel on the left, high-contrast authentication form on the right",
+    "/register": "Branded split register — predictive modeling capabilities showcase panel on the left, registration form on the right",
+    "/projects": "Project portfolio matrix with search, category filtering, multi-metric health badges, budget vs actual bars, and instant project creation modal",
+    "/projects/:id": "Granular project drill-down: EVM metric diagnostics (EV/CPI/EAC/VAC), burn-rate timeline, expense ledger, and milestone budget forecasts",
+    "/expenses": "Expense tracking ledger with category breakdown, multi-attribute filter controls, receipt upload simulator, and direct manual entry modal",
+    "/analytics": "Predictive intelligence lab featuring EVM forecasting charts, Monte Carlo probability distribution, EAC projections, and risk vector analysis",
+    "/simulator": "What-if budget scenario simulator with interactive parameter sliders (headcount, rate, duration, buffer contingency), real-time delta calculations, and scenario saving",
+    "/reports": "Executive audit & export center with printable compliance sheets, customizable date ranges, and one-click CSV/PDF download triggers",
+    "/settings": "User profile, security authentication management, organization parameters, and role-based permissions matrix"
+  },
+  "layout_and_grids": {
+    "structure": "Fixed dark navy left sidebar (w-64 desktop, overlay drawer mobile) with collapsible navigation + clean sticky topbar (h-16) + scrollable fluid main viewport (#F5F7FB background) with max-w-7xl mx-auto p-6 md:p-8.",
+    "kpi_grid": "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-6",
+    "chart_grid": "grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6",
+    "chart_main_span": "lg:col-span-8 bg-white rounded-xl border border-slate-200 p-6 shadow-sm",
+    "chart_side_span": "lg:col-span-4 bg-white rounded-xl border border-slate-200 p-6 shadow-sm",
+    "tables_grid": "grid grid-cols-1 lg:grid-cols-12 gap-6",
+    "tables_span_wide": "lg:col-span-8 bg-white rounded-xl border border-slate-200 p-6 shadow-sm",
+    "tables_span_narrow": "lg:col-span-4 bg-white rounded-xl border border-slate-200 p-6 shadow-sm"
+  },
+  "motion_and_interactions": {
+    "hover_effects": "Buttons, cards, and table rows must transition with duration-150 ease-in-out. Cards lift slightly (hover:-translate-y-0.5 hover:shadow-md hover:border-slate-300).",
+    "charts": "Recharts animations enabled on initial render with 600ms easeOut. Custom interactive tooltips with dark background (#0F172A) and clean typography.",
+    "modals_and_sheets": "Smooth scale/opacity transitions (tw-animate-css or Motion for React).",
+    "sliders": "Instant reactive updates without lag; live recalculation of EAC, CPI, and total variance."
+  },
+  "currency_formatting_rule": {
+    "locale": "en-IN",
+    "currency": "INR",
+    "symbol": "₹",
+    "example_format": "₹12,50,000 or ₹1.25 Cr",
+    "implementation_helper": "export const formatINR = (val: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(val);"
+  },
+  "evm_metrics_spec": {
+    "EV": "Earned Value = Total Budget * (% Completion / 100)",
+    "CPI": "Cost Performance Index = EV / Actual Cost (CPI > 1: Under budget, CPI < 1: Over budget)",
+    "SPI": "Schedule Performance Index = EV / Planned Value",
+    "EAC": "Estimate at Completion = Total Budget / CPI",
+    "VAC": "Variance at Completion = Total Budget - EAC",
+    "RiskLevels": {
+      "Within Budget": "CPI >= 1.05 and EAC <= Total Budget",
+      "Low": "0.98 <= CPI < 1.05",
+      "Moderate": "0.90 <= CPI < 0.98",
+      "High": "0.80 <= CPI < 0.90",
+      "Critical": "CPI < 0.80"
+    }
+  },
+  "instructions_to_main_agent": [
+    "Theme: Light mode as primary (#F5F7FB base, #FFFFFF cards, #111827 dark sidebar, #2563EB primary accent).",
+    "Fonts: Import '@fontsource-variable/manrope' for headings and '@fontsource/ibm-plex-sans' for body in index.css. Use mono font for figures.",
+    "All currency figures across the entire app MUST be formatted in Indian Rupee format (e.g. ₹10,00,000 / ₹45,50,000) using formatINR helper.",
+    "Make sure all 6 KPI cards on the dashboard have clear labels, big numeric values, subtle trend badges (+X% vs last month), and clean icon badges.",
+    "Implement the Predictive Analytics / Budget Simulator with real-time reactive sliders for team size, hourly/monthly burn rate, project duration, buffer %, and display dynamic live EVM forecasts.",
+    "Ensure every interactive element (button, input, select, table row, tab, modal trigger) has a data-testid attribute in kebab-case (e.g. data-testid='create-project-btn', data-testid='budget-slider').",
+    "Seed rich and realistic software project data in MongoDB: e.g. 'Cloud Migration Platform', 'Fintech Payment Gateway V2', 'AI Core Engine', 'Mobile Banking App', 'HRMS Portal Refactor', 'DevOps CI/CD Pipeline Modernization'.",
+    "Include pre-configured expense categories: Developer Salaries, Software and Licenses, Infrastructure and Hosting, Hardware, Testing and QA, Consultancy, Training, Marketing, Miscellaneous.",
+    "Provide exportable CSV downloads and print-friendly audit report views.",
+    "Ensure responsive design: desktop gets persistent dark sidebar, mobile gets a drawer toggle Sheet component."
+  ]
+}
