@@ -160,11 +160,13 @@ export interface ProjectDetail {
   scenarios: Scenario[];
 }
 
+export type UserRole = "admin" | "finance_lead" | "manager" | "analyst" | "team_member" | "viewer";
+
 export interface Member {
   user_id: string;
   email: string;
   name: string;
-  role: "admin" | "manager";
+  role: UserRole;
   env?: string;
   preferences?: { currency: string };
   created_at?: string;
@@ -174,7 +176,7 @@ export interface UserRow {
   user_id: string;
   email: string;
   name: string;
-  role: "admin" | "manager";
+  role: UserRole;
   env: string;
   created_at: string;
 }

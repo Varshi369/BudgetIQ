@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { Archive, FolderKanban, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { apiDelete, apiGet, apiPatch, errorMessage } from "@/lib/api";
 import { RISK_META, STATUS_LABELS, formatINR } from "@/lib/format";
-import type { ProjectRow, RiskLevel } from "@/lib/types";
+import { canCreateProject, canManageProject } from "@/lib/roles";
+import type { Member, ProjectRow, RiskLevel } from "@/lib/types";
 import ProjectForm, { type ProjectFormValues, projectToForm } from "@/components/ProjectForm";
 import RiskBadge from "@/components/RiskBadge";
 import ConfirmDialog from "@/components/ConfirmDialog";
@@ -43,10 +44,18 @@ export default function Projects() {
   if (risk !== "all") params.set("risk", risk);
   const query = params.toString();
 
+  const { data: member } = useQuery({
+    queryKey: ["me"],
+    queryFn: () => apiGet<Member>("/users/me"),
+    staleTime: 60_000,
+    retry: false,
+  });
+
   const { data: projects, isLoading } = useQuery({
     queryKey: ["projects", query],
     queryFn: () => apiGet<ProjectRow[]>(`/projects${query ? `?${query}` : ""}`),
   });
+  const canCreate = canCreateProject(member?.role);
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ["projects"] });
@@ -81,9 +90,11 @@ export default function Projects() {
           <h1 className="font-heading text-2xl font-bold tracking-tight">All Projects</h1>
           <p className="mt-1 text-sm text-muted-foreground">Create, search and manage your software projects.</p>
         </div>
-        <Button render={<Link to="/projects/new" />} data-testid="create-project-btn">
-          <Plus className="h-4 w-4" /> New Project
-        </Button>
+        {canCreate ? (
+          <Button render={<Link to="/projects/new" />} data-testid="create-project-btn">
+            <Plus className="h-4 w-4" /> New Project
+          </Button>
+        ) : null}
       </div>
 
       <Card>
@@ -142,9 +153,11 @@ export default function Projects() {
                   : "Create your first project to start tracking budgets and forecasts."
               }
               action={
-                <Button render={<Link to="/projects/new" />} data-testid="empty-create-project-btn">
-                  <Plus className="h-4 w-4" /> Create Project
-                </Button>
+                canCreate ? (
+                  <Button render={<Link to="/projects/new" />} data-testid="empty-create-project-btn">
+                    <Plus className="h-4 w-4" /> Create Project
+                  </Button>
+                ) : undefined
               }
             />
           ) : (
@@ -197,37 +210,40 @@ export default function Projects() {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon-xs"
-                          onClick={() => setEditProject(p)}
-                          aria-label={`Edit ${p.name}`}
-                          data-testid={`project-edit-${p.id}`}
-                          disabled={p.is_demo && false}
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon-xs"
-                          onClick={() => setArchiveTarget(p)}
-                          aria-label={p.status === "archived" ? `Restore ${p.name}` : `Archive ${p.name}`}
-                          data-testid={`project-archive-${p.id}`}
-                        >
-                          <Archive className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon-xs"
-                          className="text-red-600 hover:bg-red-50 hover:text-red-700"
-                          onClick={() => setDeleteTarget(p)}
-                          aria-label={`Delete ${p.name}`}
-                          data-testid={`project-delete-${p.id}`}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      </div>
+                      {canManageProject(member, p) ? (
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon-xs"
+                            onClick={() => setEditProject(p)}
+                            aria-label={`Edit ${p.name}`}
+                            data-testid={`project-edit-${p.id}`}
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon-xs"
+                            onClick={() => setArchiveTarget(p)}
+                            aria-label={p.status === "archived" ? `Restore ${p.name}` : `Archive ${p.name}`}
+                            data-testid={`project-archive-${p.id}`}
+                          >
+                            <Archive className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon-xs"
+                            className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                            onClick={() => setDeleteTarget(p)}
+                            aria-label={`Delete ${p.name}`}
+                            data-testid={`project-delete-${p.id}`}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">View only</span>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}

@@ -3,7 +3,8 @@ import { toast } from "sonner";
 import { Users } from "lucide-react";
 import { apiGet, apiPatch, errorMessage } from "@/lib/api";
 import { formatDate } from "@/lib/format";
-import type { Member, UsersResponse } from "@/lib/types";
+import { ROLE_META, roleBadgeClass, roleDescription, roleLabel } from "@/lib/roles";
+import type { Member, UserRole, UsersResponse } from "@/lib/types";
 import EmptyState from "@/components/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -59,8 +60,7 @@ export default function UserManagement() {
       <div>
         <h1 className="font-heading text-2xl font-bold tracking-tight">User Management</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Admins see and manage every project; Project Managers manage their own projects. Role changes take effect on
-          the user's next request.
+          Assign portfolio roles across your team. Role changes take effect on the user's next request.
         </p>
       </div>
 
@@ -97,13 +97,13 @@ export default function UserManagement() {
                         onValueChange={(role: string) => roleMutation.mutate({ userId: u.user_id, role })}
                         disabled={u.user_id === member.user_id && u.role === "admin"}
                       >
-                        <SelectTrigger size="sm" className="w-44" data-testid={`user-role-select-${u.user_id}`}>
-                          <SelectValue>{u.role === "admin" ? "Admin" : "Project Manager"}</SelectValue>
+                        <SelectTrigger size="sm" className="w-48" data-testid={`user-role-select-${u.user_id}`}>
+                          <SelectValue>{roleLabel(u.role)}</SelectValue>
                         </SelectTrigger>
                         <SelectContent>
                           {data.roles.map((r) => (
                             <SelectItem key={r} value={r}>
-                              {r === "admin" ? "Admin" : "Project Manager"}
+                              {roleLabel(r)}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -122,6 +122,23 @@ export default function UserManagement() {
               </TableBody>
             </Table>
           )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Role permissions</CardTitle>
+          <CardDescription>Server-enforced access levels for each team role</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {(data?.roles ?? (Object.keys(ROLE_META) as UserRole[])).map((r) => (
+            <div key={r} className="rounded-lg border border-slate-200 p-3">
+              <Badge variant="outline" className={roleBadgeClass(r)}>
+                {roleLabel(r)}
+              </Badge>
+              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{roleDescription(r)}</p>
+            </div>
+          ))}
         </CardContent>
       </Card>
     </div>

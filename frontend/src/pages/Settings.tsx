@@ -5,6 +5,7 @@ import { useUser } from "@clerk/react";
 import { Database, History, ShieldCheck, UserRound } from "lucide-react";
 import { apiDelete, apiGet, apiPatch, apiPost, errorMessage } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
+import { roleBadgeClass, roleLabel } from "@/lib/roles";
 import type { ActivityLog, Member } from "@/lib/types";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { Badge } from "@/components/ui/badge";
@@ -88,8 +89,8 @@ export default function Settings() {
             </div>
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Role</span>
-              <Badge variant="outline" className={isAdmin ? "border-blue-200 bg-blue-50 text-blue-700" : ""} data-testid="profile-role">
-                {isAdmin ? "Admin" : "Project Manager"}
+              <Badge variant="outline" className={roleBadgeClass(member?.role)} data-testid="profile-role">
+                {roleLabel(member?.role)}
               </Badge>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">

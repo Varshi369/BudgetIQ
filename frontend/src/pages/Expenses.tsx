@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { Pencil, Plus, Receipt, Search, Trash2 } from "lucide-react";
 import { apiDelete, apiGet, apiPatch, apiPost, errorMessage } from "@/lib/api";
 import { EXPENSE_CATEGORIES, formatDate, formatINR } from "@/lib/format";
-import type { Expense, ProjectRow } from "@/lib/types";
+import { canCreateExpense, canMutateExpense } from "@/lib/roles";
+import type { Expense, Member, ProjectRow } from "@/lib/types";
 import ExpenseForm, { expenseToForm, type ExpenseFormValues } from "@/components/ExpenseForm";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import EmptyState from "@/components/EmptyState";
@@ -46,10 +47,18 @@ export default function Expenses() {
   params.set("sort", sort);
   const query = params.toString();
 
+  const { data: member } = useQuery({
+    queryKey: ["me"],
+    queryFn: () => apiGet<Member>("/users/me"),
+    staleTime: 60_000,
+    retry: false,
+  });
+
   const { data: expenses, isLoading } = useQuery({
     queryKey: ["expenses", query],
     queryFn: () => apiGet<Expense[]>(`/expenses?${query}`),
   });
+  const canAddExpense = canCreateExpense(member?.role);
   const { data: projects } = useQuery({
     queryKey: ["projects"],
     queryFn: () => apiGet<ProjectRow[]>("/projects"),
@@ -94,9 +103,11 @@ export default function Expenses() {
             Track, filter and manage every recorded project expense.
           </p>
         </div>
-        <Button render={<Link to="/expenses/new" />} data-testid="add-expense-btn">
-          <Plus className="h-4 w-4" /> Add Expense
-        </Button>
+        {canAddExpense ? (
+          <Button render={<Link to="/expenses/new" />} data-testid="add-expense-btn">
+            <Plus className="h-4 w-4" /> Add Expense
+          </Button>
+        ) : null}
       </div>
 
       <Card>
@@ -186,9 +197,11 @@ export default function Expenses() {
               title="No expenses found"
               description="Nothing matches the current filters — or record your first expense."
               action={
-                <Button render={<Link to="/expenses/new" />} size="sm">
-                  <Plus className="h-4 w-4" /> Add Expense
-                </Button>
+                canAddExpense ? (
+                  <Button render={<Link to="/expenses/new" />} size="sm">
+                    <Plus className="h-4 w-4" /> Add Expense
+                  </Button>
+                ) : undefined
               }
             />
           ) : (
@@ -226,25 +239,29 @@ export default function Expenses() {
                     <TableCell className="text-right font-mono tabular-nums">{formatINR(e.amount)}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{e.created_by_name || "—"}</TableCell>
                     <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon-xs"
-                          onClick={() => setEditExpense(e)}
-                          data-testid={`expense-edit-${e.id}`}
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon-xs"
-                          className="text-red-600 hover:bg-red-50 hover:text-red-700"
-                          onClick={() => setDeleteTarget(e)}
-                          data-testid={`expense-delete-${e.id}`}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      </div>
+                      {canMutateExpense(member, e) ? (
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon-xs"
+                            onClick={() => setEditExpense(e)}
+                            data-testid={`expense-edit-${e.id}`}
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon-xs"
+                            className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                            onClick={() => setDeleteTarget(e)}
+                            data-testid={`expense-delete-${e.id}`}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">View only</span>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}

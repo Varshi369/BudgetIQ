@@ -22,6 +22,7 @@ import {
   Users,
 } from "lucide-react";
 import { apiGet } from "@/lib/api";
+import { canCreateExpense, canCreateProject, roleBadgeClass, roleLabel } from "@/lib/roles";
 import type { Member } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,7 @@ interface NavItem {
   label: string;
   icon: typeof LayoutDashboard;
   adminOnly?: boolean;
+  canShow?: (role?: string) => boolean;
   end?: boolean;
 }
 
@@ -44,14 +46,14 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     label: "Project Management",
     items: [
       { to: "/projects", label: "All Projects", icon: FolderKanban, end: true },
-      { to: "/projects/new", label: "Create Project", icon: Plus },
+      { to: "/projects/new", label: "Create Project", icon: Plus, canShow: canCreateProject },
     ],
   },
   {
     label: "Expense Management",
     items: [
       { to: "/expenses", label: "All Expenses", icon: Receipt, end: true },
-      { to: "/expenses/new", label: "Add Expense", icon: Plus },
+      { to: "/expenses/new", label: "Add Expense", icon: Plus, canShow: canCreateExpense },
     ],
   },
   {
@@ -103,7 +105,11 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <nav className="flex flex-col gap-4 px-3 pb-6" data-testid="sidebar-nav">
       {NAV_GROUPS.map((group) => {
-        const items = group.items.filter((item) => !item.adminOnly || member?.role === "admin");
+        const items = group.items.filter(
+          (item) =>
+            (!item.adminOnly || member?.role === "admin") &&
+            (!item.canShow || !member || item.canShow(member.role)),
+        );
         if (items.length === 0) return null;
         return (
           <div key={group.label || "main"}>
@@ -225,9 +231,9 @@ function MemberBadge() {
     <Badge
       variant="outline"
       data-testid="member-role-badge"
-      className={member.role === "admin" ? "border-blue-200 bg-blue-50 text-blue-700" : "border-slate-200 bg-slate-50 text-slate-600"}
+      className={roleBadgeClass(member.role)}
     >
-      {member.role === "admin" ? "Admin" : "Project Manager"}
+      {roleLabel(member.role)}
     </Badge>
   );
 }

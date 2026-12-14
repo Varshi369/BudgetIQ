@@ -25,6 +25,13 @@ import {
 } from "recharts";
 import { apiDelete, apiGet, apiPatch, apiPost, errorMessage } from "@/lib/api";
 import { formatDate, formatDateTime, formatINR, formatPct } from "@/lib/format";
+import {
+  canCreateExpense,
+  canDeleteScenario,
+  canManageProject,
+  canMutateExpense,
+  canRunAnalysis,
+} from "@/lib/roles";
 import type { Member, ProjectDetail as ProjectDetailData } from "@/lib/types";
 import ExpenseForm, { expenseToForm, type ExpenseFormValues } from "@/components/ExpenseForm";
 import ProjectForm, { projectToForm } from "@/components/ProjectForm";
@@ -155,8 +162,9 @@ export default function ProjectDetail() {
 
   const { project, forecast, expenses, predictions, scenarios } = data;
   const remaining = project.budget - data.actual_cost;
-  const canManage =
-    member?.role === "admin" || (project.owner_id === member?.user_id && !project.is_demo);
+  const canManage = canManageProject(member, project);
+  const canAddExpense = canCreateExpense(member?.role);
+  const canAnalyze = canRunAnalysis(member?.role);
   const predictionChart = [...predictions]
     .reverse()
     .map((p) => ({
@@ -259,15 +267,17 @@ export default function ProjectDetail() {
             <CardTitle>Predictive Cost Forecast (EVM)</CardTitle>
             <CardDescription>{forecast.explanation}</CardDescription>
           </div>
-          <Button
-            size="sm"
-            onClick={() => savePredictionMutation.mutate()}
-            disabled={forecast.predicted_final_cost === null || savePredictionMutation.isPending}
-            data-testid="save-prediction-btn"
-          >
-            <History className="h-4 w-4" />
-            {savePredictionMutation.isPending ? "Saving…" : "Save prediction to history"}
-          </Button>
+          {canAnalyze ? (
+            <Button
+              size="sm"
+              onClick={() => savePredictionMutation.mutate()}
+              disabled={forecast.predicted_final_cost === null || savePredictionMutation.isPending}
+              data-testid="save-prediction-btn"
+            >
+              <History className="h-4 w-4" />
+              {savePredictionMutation.isPending ? "Saving…" : "Save prediction to history"}
+            </Button>
+          ) : null}
         </CardHeader>
         <CardContent>
           {forecast.predicted_final_cost === null ? (
@@ -325,16 +335,18 @@ export default function ProjectDetail() {
                 <CardTitle>Expense history</CardTitle>
                 <CardDescription>Every entry updates totals, forecasts and risk automatically</CardDescription>
               </div>
-              <Button
-                size="sm"
-                onClick={() => {
-                  setEditingExpense(null);
-                  setExpenseDialogOpen(true);
-                }}
-                data-testid="detail-add-expense-btn"
-              >
-                <Plus className="h-4 w-4" /> Add expense
-              </Button>
+              {canAddExpense ? (
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setEditingExpense(null);
+                    setExpenseDialogOpen(true);
+                  }}
+                  data-testid="detail-add-expense-btn"
+                >
+                  <Plus className="h-4 w-4" /> Add expense
+                </Button>
+              ) : null}
             </CardHeader>
             <CardContent>
               {expenses.length === 0 ? (
@@ -363,28 +375,32 @@ export default function ProjectDetail() {
                         <TableCell className="text-right font-mono tabular-nums">{formatINR(e.amount)}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">{e.created_by_name || "—"}</TableCell>
                         <TableCell className="text-right">
-                          <div className="flex justify-end gap-1">
-                            <Button
-                              variant="ghost"
-                              size="icon-xs"
-                              onClick={() => {
-                                setEditingExpense({ id: e.id, values: expenseToForm(e) });
-                                setExpenseDialogOpen(true);
-                              }}
-                              data-testid={`expense-edit-${e.id}`}
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon-xs"
-                              className="text-red-600 hover:bg-red-50 hover:text-red-700"
-                              onClick={() => deleteExpenseMutation.mutate(e.id)}
-                              data-testid={`expense-delete-${e.id}`}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          </div>
+                          {canMutateExpense(member, e) ? (
+                            <div className="flex justify-end gap-1">
+                              <Button
+                                variant="ghost"
+                                size="icon-xs"
+                                onClick={() => {
+                                  setEditingExpense({ id: e.id, values: expenseToForm(e) });
+                                  setExpenseDialogOpen(true);
+                                }}
+                                data-testid={`expense-edit-${e.id}`}
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon-xs"
+                                className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                                onClick={() => deleteExpenseMutation.mutate(e.id)}
+                                data-testid={`expense-delete-${e.id}`}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </div>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">View only</span>
+                          )}
                         </TableCell>
                       </TableRow>
                     ))}
@@ -512,19 +528,23 @@ export default function ProjectDetail() {
                           <TableCell className="text-right">{s.contingency_pct}%</TableCell>
                           <TableCell className="text-right font-mono font-semibold tabular-nums">{formatINR(s.simulated_total)}</TableCell>
                           <TableCell className="text-right">
-                            <Button
-                              variant="ghost"
-                              size="icon-xs"
-                              className="text-red-600 hover:bg-red-50 hover:text-red-700"
-                              onClick={async () => {
-                                await apiDelete(`/scenarios/${s.id}`);
-                                toast.success("Scenario deleted");
-                                invalidate();
-                              }}
-                              data-testid={`scenario-delete-${s.id}`}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
+                            {canDeleteScenario(member, s, project) ? (
+                              <Button
+                                variant="ghost"
+                                size="icon-xs"
+                                className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                                onClick={async () => {
+                                  await apiDelete(`/scenarios/${s.id}`);
+                                  toast.success("Scenario deleted");
+                                  invalidate();
+                                }}
+                                data-testid={`scenario-delete-${s.id}`}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">View only</span>
+                            )}
                           </TableCell>
                         </TableRow>
                       ))}

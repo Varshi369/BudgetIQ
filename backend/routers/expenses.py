@@ -8,7 +8,7 @@ import re
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from lib.auth import can_mutate_expense, current_member, log_action, project_scope
+from lib.auth import can_create_expense, can_mutate_expense, current_member, log_action, project_scope
 from lib.db import db
 from models.models import Expense, ExpenseCreate, ExpenseUpdate
 
@@ -67,6 +67,8 @@ async def create_expense(body: ExpenseCreate, member: dict = Depends(current_mem
     project = await db.projects.find_one({**project_scope(member), "id": body.project_id}, {"_id": 0})
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
+    if not can_create_expense(member, project):
+        raise HTTPException(status_code=403, detail="Not allowed")
     doc = Expense(
         **body.model_dump(),
         created_by=member["user_id"],

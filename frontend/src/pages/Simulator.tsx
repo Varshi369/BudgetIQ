@@ -7,7 +7,8 @@ import { RotateCcw, Save, SlidersHorizontal, Trash2 } from "lucide-react";
 import { apiDelete, apiGet, apiPost, errorMessage } from "@/lib/api";
 import { calcScenario, type ScenarioCalc } from "@/lib/evm";
 import { formatINR } from "@/lib/format";
-import type { ProjectDetail, ProjectRow, Scenario } from "@/lib/types";
+import { canDeleteScenario, canRunAnalysis } from "@/lib/roles";
+import type { Member, ProjectDetail, ProjectRow, Scenario } from "@/lib/types";
 import RiskBadge from "@/components/RiskBadge";
 import EmptyState from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
@@ -108,6 +109,13 @@ export default function Simulator() {
   const [projectId, setProjectId] = useState(searchParams.get("project") ?? "");
   const [inputs, setInputs] = useState<SimInputs>(DEFAULTS);
   const [scenarioName, setScenarioName] = useState("");
+
+  const { data: member } = useQuery({
+    queryKey: ["me"],
+    queryFn: () => apiGet<Member>("/users/me"),
+    staleTime: 60_000,
+    retry: false,
+  });
 
   const { data: projects } = useQuery({
     queryKey: ["projects"],
@@ -270,22 +278,24 @@ export default function Simulator() {
                   </ul>
                 </div>
 
-                <div className="mt-2 grid gap-2">
-                  <Label htmlFor="scenario-name">Scenario name</Label>
-                  <div className="flex gap-2">
-                    <Input
-                      id="scenario-name"
-                      value={scenarioName}
-                      onChange={(e) => setScenarioName(e.target.value)}
-                      placeholder="e.g. Lean Q3 plan"
-                      data-testid="scenario-name-input"
-                    />
-                    <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending || !calc} data-testid="scenario-save-btn">
-                      <Save className="h-4 w-4" />
-                      {saveMutation.isPending ? "Saving…" : "Save"}
-                    </Button>
+                {canRunAnalysis(member?.role) ? (
+                  <div className="mt-2 grid gap-2">
+                    <Label htmlFor="scenario-name">Scenario name</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        id="scenario-name"
+                        value={scenarioName}
+                        onChange={(e) => setScenarioName(e.target.value)}
+                        placeholder="e.g. Lean Q3 plan"
+                        data-testid="scenario-name-input"
+                      />
+                      <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending || !calc} data-testid="scenario-save-btn">
+                        <Save className="h-4 w-4" />
+                        {saveMutation.isPending ? "Saving…" : "Save"}
+                      </Button>
+                    </div>
                   </div>
-                </div>
+                ) : null}
               </CardContent>
             </Card>
           </div>
@@ -340,15 +350,19 @@ export default function Simulator() {
                           <TableCell className="text-right">{s.contingency_pct}%</TableCell>
                           <TableCell className="text-right font-mono font-semibold tabular-nums">{formatINR(s.simulated_total)}</TableCell>
                           <TableCell className="text-right">
-                            <Button
-                              variant="ghost"
-                              size="icon-xs"
-                              className="text-red-600 hover:bg-red-50 hover:text-red-700"
-                              onClick={() => deleteMutation.mutate(s.id)}
-                              data-testid={`simulator-scenario-delete-${s.id}`}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
+                            {canDeleteScenario(member, s, detail?.project) ? (
+                              <Button
+                                variant="ghost"
+                                size="icon-xs"
+                                className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                                onClick={() => deleteMutation.mutate(s.id)}
+                                data-testid={`simulator-scenario-delete-${s.id}`}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">View only</span>
+                            )}
                           </TableCell>
                         </TableRow>
                       ))}

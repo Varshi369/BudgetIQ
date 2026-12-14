@@ -1,9 +1,11 @@
 import { Link, useNavigate } from "react-router-dom";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft } from "lucide-react";
-import { apiPost, errorMessage } from "@/lib/api";
-import type { Expense } from "@/lib/types";
+import { ArrowLeft, Receipt } from "lucide-react";
+import { apiGet, apiPost, errorMessage } from "@/lib/api";
+import { canCreateExpense } from "@/lib/roles";
+import type { Expense, Member } from "@/lib/types";
+import EmptyState from "@/components/EmptyState";
 import ExpenseForm, { type ExpenseFormValues } from "@/components/ExpenseForm";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,6 +13,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 export default function ExpenseCreate() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { data: member } = useQuery({
+    queryKey: ["me"],
+    queryFn: () => apiGet<Member>("/users/me"),
+    staleTime: 60_000,
+    retry: false,
+  });
   const mutation = useMutation({
     mutationFn: (values: ExpenseFormValues) => apiPost<Expense>("/expenses", values),
     onSuccess: () => {
@@ -23,6 +31,21 @@ export default function ExpenseCreate() {
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
+
+  if (member && !canCreateExpense(member.role)) {
+    return (
+      <EmptyState
+        icon={Receipt}
+        title="Expense logging restricted"
+        description="Your current role has read-only access to expenses. Contact an admin to request Team Member or Project Manager permissions."
+        action={
+          <Button render={<Link to="/expenses" />} variant="outline" size="sm">
+            Back to expenses
+          </Button>
+        }
+      />
+    );
+  }
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">

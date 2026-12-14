@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowLeft } from "lucide-react";
-import { apiPost, errorMessage } from "@/lib/api";
-import type { Project } from "@/lib/types";
+import { ArrowLeft, FolderKanban } from "lucide-react";
+import { apiGet, apiPost, errorMessage } from "@/lib/api";
+import { canCreateProject } from "@/lib/roles";
+import type { Member, Project } from "@/lib/types";
+import EmptyState from "@/components/EmptyState";
 import ProjectForm, { type ProjectFormValues } from "@/components/ProjectForm";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +14,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 export default function ProjectCreate() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { data: member } = useQuery({
+    queryKey: ["me"],
+    queryFn: () => apiGet<Member>("/users/me"),
+    staleTime: 60_000,
+    retry: false,
+  });
   const mutation = useMutation({
     mutationFn: (values: ProjectFormValues) => apiPost<Project>("/projects", values),
     onSuccess: (project) => {
@@ -22,6 +30,21 @@ export default function ProjectCreate() {
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
+
+  if (member && !canCreateProject(member.role)) {
+    return (
+      <EmptyState
+        icon={FolderKanban}
+        title="Read-only project access"
+        description="Your current role cannot create new projects. Contact an admin if you need Project Manager or Financial Leader access."
+        action={
+          <Button render={<Link to="/projects" />} variant="outline" size="sm">
+            Back to projects
+          </Button>
+        }
+      />
+    );
+  }
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">

@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from lib.auth import can_manage_project, current_member, log_action, project_scope
+from lib.auth import can_create_project, can_manage_project, current_member, log_action, project_scope
 from lib.db import db
 from lib.forecast import compute_forecast
 from models.models import Project, ProjectCreate, ProjectUpdate
@@ -66,6 +66,8 @@ async def list_projects(
 
 @router.post("", response_model=Project)
 async def create_project(body: ProjectCreate, member: dict = Depends(current_member)):
+    if not can_create_project(member):
+        raise HTTPException(status_code=403, detail="Not allowed")
     if body.end_date < body.start_date:
         raise HTTPException(status_code=422, detail="Expected completion date must be on or after the start date.")
     doc = Project(

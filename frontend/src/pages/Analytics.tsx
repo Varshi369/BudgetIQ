@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { History, TrendingUp } from "lucide-react";
 import { apiGet, apiPost, errorMessage } from "@/lib/api";
 import { formatINR, formatPct } from "@/lib/format";
-import type { ProjectDetail, ProjectRow } from "@/lib/types";
+import { canRunAnalysis } from "@/lib/roles";
+import type { Member, ProjectDetail, ProjectRow } from "@/lib/types";
 import RiskBadge from "@/components/RiskBadge";
 import EmptyState from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,13 @@ function MetricTile({ label, value, hint, testId }: { label: string; value: stri
 export default function Analytics() {
   const [projectId, setProjectId] = useState("");
   const queryClient = useQueryClient();
+
+  const { data: member } = useQuery({
+    queryKey: ["me"],
+    queryFn: () => apiGet<Member>("/users/me"),
+    staleTime: 60_000,
+    retry: false,
+  });
 
   const { data: projects } = useQuery({
     queryKey: ["projects"],
@@ -100,14 +108,16 @@ export default function Analytics() {
                 </CardTitle>
                 <CardDescription>{fc.explanation}</CardDescription>
               </div>
-              <Button
-                onClick={() => saveMutation.mutate()}
-                disabled={!canForecast || saveMutation.isPending}
-                data-testid="forecast-save-prediction-btn"
-              >
-                <History className="h-4 w-4" />
-                {saveMutation.isPending ? "Saving…" : "Save prediction"}
-              </Button>
+              {canRunAnalysis(member?.role) ? (
+                <Button
+                  onClick={() => saveMutation.mutate()}
+                  disabled={!canForecast || saveMutation.isPending}
+                  data-testid="forecast-save-prediction-btn"
+                >
+                  <History className="h-4 w-4" />
+                  {saveMutation.isPending ? "Saving…" : "Save prediction"}
+                </Button>
+              ) : null}
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6">

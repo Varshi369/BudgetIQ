@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { ArrowUpRight, CheckCircle2, Eye, ShieldAlert } from "lucide-react";
 import { apiGet, apiPost, errorMessage } from "@/lib/api";
 import { RISK_META, formatINR, formatPct } from "@/lib/format";
-import type { AlertStatus, RiskAlert, RiskLevel } from "@/lib/types";
+import { canRunAnalysis } from "@/lib/roles";
+import type { AlertStatus, Member, RiskAlert, RiskLevel } from "@/lib/types";
 import RiskBadge from "@/components/RiskBadge";
 import EmptyState from "@/components/EmptyState";
 import { Badge } from "@/components/ui/badge";
@@ -33,10 +34,18 @@ export default function Risks() {
   params.set("sort", sort);
   const query = params.toString();
 
+  const { data: member } = useQuery({
+    queryKey: ["me"],
+    queryFn: () => apiGet<Member>("/users/me"),
+    staleTime: 60_000,
+    retry: false,
+  });
+
   const { data: alerts, isLoading } = useQuery({
     queryKey: ["risks", query],
     queryFn: () => apiGet<RiskAlert[]>(`/risks?${query}`),
   });
+  const canUpdateRisk = canRunAnalysis(member?.role);
 
   const statusMutation = useMutation({
     mutationFn: ({ projectId, status }: { projectId: string; status: AlertStatus }) =>
@@ -134,20 +143,20 @@ export default function Risks() {
                     </Badge>
                   </div>
                   <div className="flex gap-2">
-                    {a.status === "open" ? (
+                    {canUpdateRisk && a.status === "open" ? (
                       <Button variant="outline" size="sm" onClick={() => statusMutation.mutate({ projectId: a.project_id, status: "acknowledged" })} data-testid={`risk-ack-${a.project_id}`}>
                         Acknowledge
                       </Button>
                     ) : null}
-                    {a.status !== "resolved" ? (
+                    {canUpdateRisk && a.status !== "resolved" ? (
                       <Button variant="outline" size="sm" onClick={() => statusMutation.mutate({ projectId: a.project_id, status: "resolved" })} data-testid={`risk-resolve-${a.project_id}`}>
                         <CheckCircle2 className="h-4 w-4" /> Mark resolved
                       </Button>
-                    ) : (
+                    ) : canUpdateRisk ? (
                       <Button variant="outline" size="sm" onClick={() => statusMutation.mutate({ projectId: a.project_id, status: "open" })} data-testid={`risk-reopen-${a.project_id}`}>
                         Reopen
                       </Button>
-                    )}
+                    ) : null}
                     <Button render={<Link to={`/projects/${a.project_id}`} />} size="sm" variant="ghost" data-testid={`risk-view-${a.project_id}`}>
                       <Eye className="h-4 w-4" /> View project
                     </Button>

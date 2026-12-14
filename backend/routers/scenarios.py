@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from lib.auth import current_member, log_action, project_scope
+from lib.auth import can_delete_scenario, can_run_analysis, current_member, log_action, project_scope
 from lib.db import db
 from lib.forecast import simulate_scenario_cost
 from models.models import Scenario, ScenarioCreate
@@ -25,6 +25,8 @@ async def list_scenarios(project_id: str, member: dict = Depends(current_member)
 
 @router.post("/projects/{project_id}/scenarios", response_model=Scenario)
 async def create_scenario(project_id: str, body: ScenarioCreate, member: dict = Depends(current_member)):
+    if not can_run_analysis(member):
+        raise HTTPException(status_code=403, detail="Not allowed")
     project = await _load_project(project_id, member)
     total = simulate_scenario_cost(
         body.developer_count, body.monthly_cost, body.duration_months,
@@ -49,12 +51,7 @@ async def delete_scenario(scenario_id: str, member: dict = Depends(current_membe
     if not scenario:
         raise HTTPException(status_code=404, detail="Scenario not found")
     project = await db.projects.find_one({"id": scenario["project_id"]}, {"_id": 0}) or {}
-    allowed = (
-        member["role"] == "admin"
-        or scenario.get("created_by") == member["user_id"]
-        or project.get("owner_id") == member["user_id"]
-    )
-    if not allowed:
+    if not can_delete_scenario(member, project, scenario):
         raise HTTPException(status_code=403, detail="Not allowed")
     await db.scenarios.delete_one({"id": scenario_id})
     await log_action(member, "scenario_deleted", "scenario", scenario_id, scenario.get("name", ""))

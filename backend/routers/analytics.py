@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from lib.auth import current_member, log_action, project_scope
+from lib.auth import can_run_analysis, current_member, log_action, project_scope
 from lib.db import db
 from lib.forecast import RISK_ACTIONS, RISK_EXPLANATIONS
 from models.models import Prediction, RiskStatusUpdate
@@ -135,6 +135,8 @@ async def list_risks(
 
 @router.post("/risks/{project_id}/status")
 async def set_risk_status(project_id: str, body: RiskStatusUpdate, member: dict = Depends(current_member)):
+    if not can_run_analysis(member):
+        raise HTTPException(status_code=403, detail="Not allowed")
     project = await db.projects.find_one({**project_scope(member), "id": project_id}, {"_id": 0})
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
@@ -172,6 +174,8 @@ async def list_predictions(
 async def save_prediction(project_id: str, member: dict = Depends(current_member)):
     """Snapshot the CURRENT server-computed forecast into history. The client
     never supplies the numbers — they are recomputed here from live data."""
+    if not can_run_analysis(member):
+        raise HTTPException(status_code=403, detail="Not allowed")
     project = await db.projects.find_one({**project_scope(member), "id": project_id}, {"_id": 0})
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")

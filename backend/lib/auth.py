@@ -20,10 +20,15 @@ from clerk_auth import require_user
 from lib.db import db
 
 # The role list is code, so every publish ships it. Highest first; keep `admin`.
-ROLES = ["admin", "manager"]
+ROLES = ["admin", "finance_lead", "manager", "analyst", "team_member", "viewer"]
 DEFAULT_ROLE = "manager"
 RETIRED_ROLES: dict[str, str] = {}
 RANK = {r: len(ROLES) - i for i, r in enumerate(ROLES)}
+
+PORTFOLIO_READ_ROLES = {"admin", "finance_lead", "analyst", "team_member", "viewer"}
+PROJECT_CREATE_ROLES = {"admin", "finance_lead", "manager"}
+EXPENSE_CREATE_ROLES = {"admin", "finance_lead", "manager", "team_member"}
+ANALYSIS_WRITE_ROLES = {"admin", "finance_lead", "manager", "analyst"}
 
 ENV = "live" if os.environ.get("CLERK_PUBLISHABLE_KEY", "").startswith("pk_live_") else "preview"
 IN_ENV = {"env": {"$in": [ENV, None]}}
@@ -104,35 +109,69 @@ def require_role(*roles: str):
 
 
 def project_scope(member: dict) -> dict:
-    """Mongo predicate for records the member may see. Admins see everything;
+    """Mongo predicate for records the member may see. Portfolio roles see everything;
     managers see their own projects plus the shared demo dataset."""
-    if member["role"] == "admin":
+    if member["role"] in PORTFOLIO_READ_ROLES:
         return {}
     return {"$or": [{"owner_id": member["user_id"]}, {"is_demo": True}]}
 
 
 def can_see_project(member: dict, project: dict) -> bool:
-    if member["role"] == "admin":
+    if member["role"] in PORTFOLIO_READ_ROLES:
         return True
     return project.get("owner_id") == member["user_id"] or project.get("is_demo", False)
 
 
+def can_create_project(member: dict) -> bool:
+    return member["role"] in PROJECT_CREATE_ROLES
+
+
 def can_manage_project(member: dict, project: dict) -> bool:
-    """Edit/archive/delete: admin everywhere; managers only their own projects.
-    Demo projects are managed by admins only, so demo history stays intact."""
+    """Edit/archive/delete: admin everywhere; finance_lead all non-demo; managers only own non-demo."""
     if project.get("is_demo"):
         return member["role"] == "admin"
-    if member["role"] == "admin":
+    if member["role"] in ("admin", "finance_lead"):
         return True
-    return project.get("owner_id") == member["user_id"]
+    if member["role"] == "manager":
+        return project.get("owner_id") == member["user_id"]
+    return False
+
+
+def can_create_expense(member: dict, project: dict) -> bool:
+    if not can_see_project(member, project):
+        return False
+    return member["role"] in EXPENSE_CREATE_ROLES
 
 
 def can_mutate_expense(member: dict, project: dict, expense: dict) -> bool:
     if not can_see_project(member, project):
         return False
-    if member["role"] == "admin":
+    role = member["role"]
+    if role == "admin":
         return True
-    return project.get("owner_id") == member["user_id"] or expense.get("created_by") == member["user_id"]
+    if role == "finance_lead":
+        return not project.get("is_demo", False)
+    if role == "manager":
+        return project.get("owner_id") == member["user_id"] or expense.get("created_by") == member["user_id"]
+    if role == "team_member":
+        return expense.get("created_by") == member["user_id"]
+    return False
+
+
+def can_run_analysis(member: dict) -> bool:
+    """Whether the member may save forecast snapshots, scenarios, or risk alert statuses."""
+    return member["role"] in ANALYSIS_WRITE_ROLES
+
+
+def can_delete_scenario(member: dict, project: dict, scenario: dict) -> bool:
+    role = member["role"]
+    if role == "admin":
+        return True
+    if role == "finance_lead":
+        return not project.get("is_demo", False)
+    if role in ("manager", "analyst"):
+        return scenario.get("created_by") == member["user_id"] or project.get("owner_id") == member["user_id"]
+    return False
 
 
 async def log_action(member: dict, action: str, entity_type: str, entity_id: str, detail: str = "") -> None:
